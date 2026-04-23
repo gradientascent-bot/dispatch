@@ -1,7 +1,7 @@
 <template>
   <v-navigation-drawer permanent :width="mini ? 220 : 440" class="background1" v-if="showChildPane">
-    <v-layout class="h-100">
-      <v-navigation-drawer width="220" permanent :rail="mini">
+    <v-layout class="h-100 d-flex flex-column">
+      <v-navigation-drawer width="220" permanent :rail="mini" class="flex-grow-1">
         <v-list density="compact" nav>
           <v-list-item
             v-for="(route, index) in routes"
@@ -16,8 +16,44 @@
             title="Minimize"
           />
         </v-list>
+        
+        <!-- Version display for mini nav -->
+        <div class="version-display" v-if="mini">
+          <v-tooltip location="right" :text="`Version: ${formatHash(currentVersion())}`">
+            <template #activator="{ props }">
+              <div v-bind="props" class="pa-2 text-center">
+                <v-icon size="small" color="gray5">mdi-information-outline</v-icon>
+              </div>
+            </template>
+          </v-tooltip>
+        </div>
+        
+        <!-- Version display for expanded nav -->
+        <div class="version-display" v-else>
+          <v-divider class="mb-2" />
+          <div class="px-4 pb-2">
+            <v-list-item
+              density="compact"
+              :href="`https://github.com/Netflix/dispatch/commit/${currentVersion()}`"
+              target="_blank"
+              class="text-caption"
+              v-if="currentVersion() && currentVersion() !== 'Unknown'"
+            >
+              <template #prepend>
+                <v-icon size="small" color="gray5">mdi-information-outline</v-icon>
+              </template>
+              <v-list-item-title class="text-caption text-gray5">
+                Version: {{ formatHash(currentVersion()) }}
+              </v-list-item-title>
+            </v-list-item>
+            <div v-else class="d-flex align-center px-3 py-1">
+              <v-icon size="small" color="gray5" class="mr-3">mdi-information-outline</v-icon>
+              <span class="text-caption text-gray5">Version: Unknown</span>
+            </div>
+          </div>
+        </div>
       </v-navigation-drawer>
-      <v-navigation-drawer width="220">
+      <v-navigation-drawer width="220" class="flex-grow-1">
         <v-list density="compact" nav>
           <v-list-item>
             <v-text-field
@@ -46,8 +82,8 @@
       </v-navigation-drawer>
     </v-layout>
   </v-navigation-drawer>
-  <v-navigation-drawer permanent width="220" :rail="mini" v-else>
-    <v-list density="compact" nav>
+  <v-navigation-drawer permanent width="220" :rail="mini" v-else class="d-flex flex-column">
+    <v-list density="compact" nav class="flex-grow-1">
       <v-list-item
         v-for="(route, index) in routes"
         :key="index"
@@ -65,11 +101,51 @@
         <v-tooltip v-if="mini" activator="parent" location="right" text="Minimize" />
       </v-list-item>
     </v-list>
+    
+    <!-- Version display for single pane -->
+    <div class="version-display mt-auto">
+      <!-- Version display for mini nav -->
+      <div v-if="mini" class="text-center">
+        <v-tooltip location="right" :text="`Version: ${formatHash(currentVersion())}`">
+          <template #activator="{ props }">
+            <div v-bind="props" class="pa-2">
+              <v-icon size="small" color="gray5">mdi-information-outline</v-icon>
+            </div>
+          </template>
+        </v-tooltip>
+      </div>
+      
+      <!-- Version display for expanded nav -->
+      <div v-else>
+        <v-divider class="mb-2" />
+        <div class="px-4 pb-2">
+          <v-list-item
+            density="compact"
+            :href="`https://github.com/Netflix/dispatch/commit/${currentVersion()}`"
+            target="_blank"
+            class="text-caption"
+            v-if="currentVersion() && currentVersion() !== 'Unknown'"
+          >
+            <template #prepend>
+              <v-icon size="small" color="gray5">mdi-information-outline</v-icon>
+            </template>
+            <v-list-item-title class="text-caption text-gray5">
+              Version: {{ formatHash(currentVersion()) }}
+            </v-list-item-title>
+          </v-list-item>
+          <div v-else class="d-flex align-center px-3 py-1">
+            <v-icon size="small" color="gray5" class="mr-3">mdi-information-outline</v-icon>
+            <span class="text-caption text-gray5">Version: Unknown</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </v-navigation-drawer>
 </template>
 <script>
 import { groupBy, filter } from "lodash"
 import { mapState } from "vuex"
+import { formatHash } from "@/filters"
 
 export default {
   name: "AppDrawer",
@@ -89,6 +165,10 @@ export default {
     q: "",
     showFilter: false,
   }),
+
+  setup() {
+    return { formatHash }
+  },
 
   created() {
     this.mini = JSON.parse(localStorage.getItem("mini_nav"))
@@ -168,7 +248,35 @@ export default {
 
       return children
     },
-    ...mapState("app", ["toggleDrawer"]),
+    ...mapState("app", ["toggleDrawer", "currentVersion", "currentVersionDate"]),
   },
 }
 </script>
+
+<style scoped>
+.version-display {
+  position: relative;
+  bottom: 0;
+  flex-shrink: 0;
+}
+
+.version-display .v-list-item {
+  min-height: auto !important;
+  padding: 4px 0 !important;
+}
+
+.version-display .v-list-item-title {
+  font-size: 0.75rem !important;
+  opacity: 0.7;
+}
+
+.v-navigation-drawer.flex-grow-1 {
+  display: flex;
+  flex-direction: column;
+}
+
+.v-list.flex-grow-1 {
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+</style>
